@@ -1,5 +1,6 @@
-nst cors = require("cors");
-const OpenAI = require("openai");
+
+const express = require("express");
+const cors = require("cors");
 const path = require("path");
 
 const app = express();
@@ -8,50 +9,63 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
-
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.get("/health", (req, res) => {
-  res.json({ status: "Rukiya AI is running!" });
+  res.json({
+    status: "Rukiya is running",
+    mode: "offline"
+  });
 });
 
-app.post("/chat", async (req, res) => {
-  try {
-    const message = req.body.message;
+function rukiyaReply(message) {
+  const msg = message.toLowerCase().trim();
 
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({
-        reply: "Please enter a message."
-      });
-    }
+  if (/^(hi|hello|hey|namaste)\b/.test(msg)) {
+    return "Hello! Main Rukiya hoon. Kaise ho?";
+  }
 
-    const response = await client.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: "You are Rukiya, a friendly personal AI assistant. Reply naturally and helpfully. Use simple Hinglish when the user speaks Hinglish."
-        },
-        {
-          role: "user",
-          content: message
-        }
-      ]
-    });
+  if (msg.includes("time") || msg.includes("samay")) {
+    return "Abhi time hai " + new Date().toLocaleTimeString("en-IN");
+  }
 
-    res.json({
-      reply: response.choices[0].message.content
-    });
+  if (msg.includes("date") || msg.includes("tarikh")) {
+    return "Aaj ki date hai " + new Date().toLocaleDateString("en-IN");
+  }
 
-  } catch (error) {
-    console.error("Chat error:", error.message);
+  if (msg.includes("your name") || msg.includes("naam")) {
+    return "Mera naam Rukiya hai!";
+  }
 
-    res.status(500).json({
-      reply: "Sorry, abhi mujhse connection nahi ho pa raha. Please try again."
+  if (msg.includes("how are you") || msg.includes("kaise ho")) {
+    return "Main ready hoon! Tum kaise ho?";
+  }
+
+  if (msg.includes("bye")) {
+    return "Bye! Phir baat karenge.";
+  }
+
+  return "Main Rukiya hoon. Abhi offline mode mein hoon.";
+}
+
+app.post("/chat", (req, res) => {
+  const message = req.body.message || "";
+
+  if (typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({
+      reply: "Please enter a message."
     });
   }
+
+  res.json({
+    reply: rukiyaReply(message)
+  });
+});
+
+const PORT = process.env.PORT || 10000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Rukiya offline server running on port " + PORT);
+});
