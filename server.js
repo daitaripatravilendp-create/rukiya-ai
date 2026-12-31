@@ -1,7 +1,4 @@
-
-
-const express = require("express");
-const cors = require("cors");
+nst cors = require("cors");
 const OpenAI = require("openai");
 const path = require("path");
 
@@ -58,9 +55,3 @@ app.post("/chat", async (req, res) => {
       reply: "Sorry, abhi mujhse connection nahi ho pa raha. Please try again."
     });
   }
-});
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Rukiya running on port ${PORT}`);
